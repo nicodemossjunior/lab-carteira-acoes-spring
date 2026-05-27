@@ -7,6 +7,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -73,10 +75,42 @@ public class CompraAcaoServiceImpl implements CompraAcaoService {
 	}
 
 	@Override
+	public List<CarteiraConsolidada> consolidarCarteira() {
+		Map<String, List<CompraAcao>> comprasPorTicker = new TreeMap<>();
+
+		for (CompraAcao compra : compraAcaoRepository.findAll()) {
+			String ticker = normalizarTicker(compra.getTicker());
+			if (StringUtils.hasText(ticker)) {
+				comprasPorTicker.computeIfAbsent(ticker, chave -> new ArrayList<>()).add(compra);
+			}
+		}
+
+		List<CarteiraConsolidada> consolidado = new ArrayList<>();
+		for (Map.Entry<String, List<CompraAcao>> entry : comprasPorTicker.entrySet()) {
+			consolidado.add(consolidarCompras(entry.getKey(), entry.getValue()));
+		}
+		return consolidado;
+	}
+
+	@Override
 	public CarteiraConsolidada consolidarPorTicker(String ticker) {
 		String tickerNormalizado = normalizarTicker(ticker);
 		Iterable<CompraAcao> compras = compraAcaoRepository.findByTickerIgnoreCase(tickerNormalizado);
 
+		return consolidarCompras(tickerNormalizado, compras);
+	}
+
+	@Override
+	public List<AtivoMercadoResponse> buscarMaioresAltas(Integer limite) {
+		return buscarAtivosPorVariacao(SORT_ORDER_DESC, limite);
+	}
+
+	@Override
+	public List<AtivoMercadoResponse> buscarMaioresBaixas(Integer limite) {
+		return buscarAtivosPorVariacao(SORT_ORDER_ASC, limite);
+	}
+
+	private CarteiraConsolidada consolidarCompras(String ticker, Iterable<CompraAcao> compras) {
 		Integer quantidadeTotal = 0;
 		BigDecimal valorTotal = BigDecimal.ZERO;
 
@@ -93,17 +127,7 @@ public class CompraAcaoServiceImpl implements CompraAcaoService {
 			precoMedio = valorTotal.divide(BigDecimal.valueOf(quantidadeTotal), 2, RoundingMode.HALF_UP);
 		}
 
-		return new CarteiraConsolidada(tickerNormalizado, quantidadeTotal, valorTotal, precoMedio);
-	}
-
-	@Override
-	public List<AtivoMercadoResponse> buscarMaioresAltas(Integer limite) {
-		return buscarAtivosPorVariacao(SORT_ORDER_DESC, limite);
-	}
-
-	@Override
-	public List<AtivoMercadoResponse> buscarMaioresBaixas(Integer limite) {
-		return buscarAtivosPorVariacao(SORT_ORDER_ASC, limite);
+		return new CarteiraConsolidada(ticker, quantidadeTotal, valorTotal, precoMedio);
 	}
 
 	private void salvarCompra(CompraAcao compra) {

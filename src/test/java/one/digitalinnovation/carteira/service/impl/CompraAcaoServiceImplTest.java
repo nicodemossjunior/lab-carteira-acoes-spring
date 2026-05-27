@@ -69,6 +69,26 @@ class CompraAcaoServiceImplTest {
 	}
 
 	@Test
+	void deveConsolidarTodosOsAtivosDaCarteira() {
+		when(compraAcaoRepository.findAll()).thenReturn(Arrays.asList(
+				criarCompra("petr4", 100, "10.00"),
+				criarCompra("VALE3", 10, "60.00"),
+				criarCompra("PETR4", 50, "20.00")));
+
+		List<CarteiraConsolidada> consolidado = compraAcaoService.consolidarCarteira();
+
+		assertEquals(2, consolidado.size());
+		assertEquals("PETR4", consolidado.get(0).getTicker());
+		assertEquals(150, consolidado.get(0).getQuantidadeTotal());
+		assertEquals(new BigDecimal("2000.00"), consolidado.get(0).getValorTotal());
+		assertEquals(new BigDecimal("13.33"), consolidado.get(0).getPrecoMedio());
+		assertEquals("VALE3", consolidado.get(1).getTicker());
+		assertEquals(10, consolidado.get(1).getQuantidadeTotal());
+		assertEquals(new BigDecimal("600.00"), consolidado.get(1).getValorTotal());
+		assertEquals(new BigDecimal("60.00"), consolidado.get(1).getPrecoMedio());
+	}
+
+	@Test
 	void deveAtualizarCompraExistente() {
 		CompraAcao compra = criarCompra("vale3", 10, "60.00");
 		when(compraAcaoRepository.findById(1L)).thenReturn(Optional.of(criarCompra("VALE3", 5, "55.00")));

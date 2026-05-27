@@ -23,6 +23,7 @@ Padroes explorados:
 - `POST /compras`
 - `PUT /compras/{id}`
 - `DELETE /compras/{id}`
+- `GET /carteira/consolidado`
 - `GET /carteira/consolidado/{ticker}`
 - `GET /mercado/maiores-altas?limite=10`
 - `GET /mercado/maiores-baixas?limite=10`
@@ -155,6 +156,12 @@ Consultar consolidado do estoque atual de um ticker:
 
 ```bash
 curl http://localhost:8080/carteira/consolidado/PETR4
+```
+
+Consultar lista consolidada de ativos em carteira:
+
+```bash
+curl http://localhost:8080/carteira/consolidado
 ```
 
 Consultar maiores altas:

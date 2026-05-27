@@ -23,6 +23,8 @@ public interface CompraAcaoService {
 
 	void deletar(Long id);
 
+	List<CarteiraConsolidada> consolidarCarteira();
+
 	CarteiraConsolidada consolidarPorTicker(String ticker);
 
 	List<AtivoMercadoResponse> buscarMaioresAltas(Integer limite);
